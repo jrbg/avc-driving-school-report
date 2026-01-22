@@ -1,0 +1,234 @@
+﻿@model List<AVC_Report.Models.DrivingReportRow>
+
+<link rel="stylesheet" href="~/css/report.css" />
+
+<div class="page-bg">
+
+    <!-- ================= DASHBOARD ================= -->
+    <div class="dashboard">
+        <div class="card">
+            <h3>Total Transactions</h3>
+            <p id="dashTotal">0</p>
+        </div>
+        <div class="card">
+            <h3>PDC Sales</h3>
+            <p id="dashPdc">₱ 0</p>
+        </div>
+        <div class="card">
+            <h3>TDC Sales</h3>
+            <p id="dashTdc">₱ 0</p>
+        </div>
+        <div class="card">
+            <h3>Total Sales</h3>
+            <p id="dashSales">₱ 0</p>
+        </div>
+    </div>
+
+    <!-- ================= TOP BAR ================= -->
+    <div class="top-bar">
+        <div class="brand">
+            🚗 AVC Driving School Report System
+        </div>
+
+        <div class="actions">
+            <a asp-action="Upload" class="btn btn-secondary">
+                Upload PDFs
+            </a>
+
+            <button type="button"
+                    id="btnViewSummary"
+                    class="btn btn-secondary">
+                View Summary
+            </button>
+
+            <form asp-action="GenerateExcelReport"
+                  method="post"
+                  onsubmit="return showLoading('Generating Excel Report...', this)"
+                  style="display:inline;">
+                <button type="submit" class="btn btn-primary">
+                    Generate Excel Report
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= TABLE ================= -->
+    <div class="content-card">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>LTO Client ID</th>
+                    <th>Name</th>
+                    <th>Gender</th>
+                    <th>Birth Date</th>
+                    <th>Transaction</th>
+                    <th>Restriction</th>
+                    <th>Transmission</th>
+                    <th>Date Started</th>
+                    <th>Date Completed</th>
+                    <th>Issued</th>
+                    <th>Total Hours</th>
+                    <th>Status</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    int i = 1;
+                    foreach (var item in Model)
+                    {
+                        <tr data-transaction="@item.Transaction"
+                            data-amount="@item.Amount">
+                            <td>@i</td>
+                            <td>@item.LTOClientId</td>
+                            <td>@item.Name</td>
+                            <td>@item.Sex</td>
+                            <td>@item.BirthDate</td>
+                            <td>
+                                @(item.Transaction == "PDC"
+                                                        ? "Practical Driving Course"
+                                                        : "Theoretical Driving Course")
+                    </td>
+                    <td>@item.Restriction</td>
+                    <td>@item.Transmission</td>
+                    <td>@item.DateStarted</td>
+                    <td>@item.DateCompleted</td>
+                    <td>@item.IssuedAt</td>
+                    <td>@item.TotalNumberOfHours</td>
+                    <td>@item.ValidationStatus</td>
+                    <td>₱ @item.Amount</td>
+                </tr>
+                                i++;
+                    }
+                }
+                else
+                {
+                    <tr class="empty">
+                        <td colspan="14">No data available</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div id="summaryModal" class="modal-overlay">
+    <div class="modal-box">
+        <h2>📊 Report Summary</h2>
+
+        <div class="summary-row">
+            <span>Total Transactions</span>
+            <strong id="summaryTotalTransactions">0</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Total Sales</span>
+            <strong id="summaryTotalSales">₱ 0</strong>
+        </div>
+
+        <hr />
+
+        <div class="summary-row">
+            <span>PDC Count</span>
+            <strong id="summaryPdcCount">0</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>PDC Sales</span>
+            <strong id="summaryPdcSales">₱ 0</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>TDC Count</span>
+            <strong id="summaryTdcCount">0</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>TDC Sales</span>
+            <strong id="summaryTdcSales">₱ 0</strong>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button"
+                    class="btn btn-primary"
+                    id="btnCloseSummary">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= SCRIPT (FINAL) ================= -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        // ===== DASHBOARD TOTALS =====
+        computeTotals();
+
+        const btnOpen = document.getElementById("btnViewSummary");
+        const btnClose = document.getElementById("btnCloseSummary");
+        const modal = document.getElementById("summaryModal");
+
+        if (btnOpen) {
+            btnOpen.addEventListener("click", function () {
+                computeTotals(true);
+                modal.style.display = "flex";
+            });
+        }
+
+        if (btnClose) {
+            btnClose.addEventListener("click", function () {
+                modal.style.display = "none";
+            });
+        }
+    });
+
+    function computeTotals(fillModal = false) {
+
+        const rows = document.querySelectorAll("tbody tr[data-transaction]");
+
+        let totalTransactions = 0;
+        let totalSales = 0;
+        let pdcCount = 0;
+        let pdcSales = 0;
+        let tdcCount = 0;
+        let tdcSales = 0;
+
+        rows.forEach(row => {
+            const transaction = row.dataset.transaction;
+            const amount = parseFloat(row.dataset.amount) || 0;
+
+            totalTransactions++;
+            totalSales += amount;
+
+            if (transaction === "PDC") {
+                pdcCount++;
+                pdcSales += amount;
+            }
+
+            if (transaction === "TDC") {
+                tdcCount++;
+                tdcSales += amount;
+            }
+        });
+
+        // Dashboard
+        document.getElementById("dashTotal").innerText = totalTransactions;
+        document.getElementById("dashPdc").innerText = "₱ " + pdcSales.toLocaleString();
+        document.getElementById("dashTdc").innerText = "₱ " + tdcSales.toLocaleString();
+        document.getElementById("dashSales").innerText = "₱ " + totalSales.toLocaleString();
+
+        // Modal
+        if (fillModal) {
+            document.getElementById("summaryTotalTransactions").innerText = totalTransactions;
+            document.getElementById("summaryTotalSales").innerText = "₱ " + totalSales.toLocaleString();
+            document.getElementById("summaryPdcCount").innerText = pdcCount;
+            document.getElementById("summaryPdcSales").innerText = "₱ " + pdcSales.toLocaleString();
+            document.getElementById("summaryTdcCount").innerText = tdcCount;
+            document.getElementById("summaryTdcSales").innerText = "₱ " + tdcSales.toLocaleString();
+        }
+    }
+</script>

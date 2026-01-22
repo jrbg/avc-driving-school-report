@@ -1,0 +1,76 @@
+﻿@{
+    ViewData["Title"] = "AVC Tutorial App";
+}
+
+<link rel="stylesheet" href="~/css/report.css" />
+
+<div class="page-bg">
+
+    <div class="upload-card">
+        <h1>🚗 AVC Driving School</h1>
+        <p class="subtitle">PDF Report Upload</p>
+
+        <form asp-action="UploadBatch"
+              method="post"
+              enctype="multipart/form-data"
+              onsubmit="return handleUploadSubmit(this)">
+
+            <input type="file"
+                   name="pdfFiles"
+                   accept=".pdf"
+                   multiple
+                   required />
+
+            <button type="submit"
+                    id="btnUpload"
+                    class="btn btn-primary">
+                Upload PDFs
+            </button>
+        </form>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="error">
+                @TempData["Error"]
+            </div>
+        }
+    </div>
+
+</div>
+
+<!-- =========================
+     UPLOAD PAGE SCRIPT
+========================= -->
+<script>
+    function handleUploadSubmit(form) {
+
+        const input = form.querySelector('input[type="file"]');
+        const files = input.files;
+
+        if (!files || files.length === 0) {
+            alert("Please select at least one PDF file.");
+            return false;
+        }
+
+        // ⛔ prevent double submit + show spinner
+        if (!showLoading("Uploading PDFs, please wait...", form)) {
+            return false;
+        }
+
+        const progressBar = document.getElementById("progressBar");
+        let progress = 0;
+        const total = files.length;
+
+        // UX progress (safe, non-blocking)
+        const interval = setInterval(() => {
+            progress++;
+            const percent = Math.min((progress / total) * 100, 95);
+            if (progressBar) {
+                progressBar.style.width = percent + "%";
+            }
+            if (percent >= 95) clearInterval(interval);
+        }, 400);
+
+        return true; // allow form submit
+    }
+</script>
